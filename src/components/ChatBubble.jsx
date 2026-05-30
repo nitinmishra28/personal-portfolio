@@ -27,8 +27,10 @@ export default function ChatBubble() {
     setIsTyping(true)
     
     try {
-      // Proxy handles /api routing to localhost:3001
-      const res = await fetch('/api/chat', {
+      // Proxy handles /api routing to localhost:3001 in local dev
+      // VITE_API_URL handles routing to Render backend in production
+      const apiUrl = import.meta.env.VITE_API_URL || '';
+      const res = await fetch(`${apiUrl}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: text })
