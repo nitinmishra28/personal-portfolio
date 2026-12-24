@@ -22,7 +22,7 @@ export default function About() {
           initial={{ opacity: 0, y: 40 }} animate={inView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
           <div className="about-text">
             <p>
-              I'm a <strong>Full Stack Developer</strong> with ~2 years of experience designing and delivering enterprise-grade SaaS platforms. I specialize in building robust backend architectures using <strong>Python FastAPI</strong>, <strong>Node.js</strong>, and modern frontend interfaces with <strong>React.js</strong>.
+              I'm a <strong>Full Stack Developer</strong> with 2.5+ years of experience designing and delivering enterprise-grade SaaS platforms. I specialize in building robust backend architectures using <strong>Python FastAPI</strong>, <strong>Node.js</strong>, and modern frontend interfaces with <strong>React.js</strong>.
             </p>
             <p>
               I've architected a multi-tenant AI dashboard backend with JWT auth, RBAC, and Redis-backed session management serving <strong>1,300+ daily active users</strong>. I'm passionate about clean system design, scalable backend architecture, and performance optimization.

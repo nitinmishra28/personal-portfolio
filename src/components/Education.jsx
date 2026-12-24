@@ -1,48 +1,58 @@
 import { motion } from 'framer-motion'
-import { useInView } from 'react-intersection-observer'
-import { GraduationCap } from 'lucide-react'
+
+const educationList = [
+  {
+    years: '2020 – 2024',
+    school: 'Government Engineering College, Rewa (REC)',
+    degree: 'B.Tech in Electronics & Communication Engineering • Rewa, India',
+    score: 'CGPA: 7.57/10',
+  },
+  {
+    years: '2020',
+    school: 'Saraswati Higher Secondary School, Deendayal Dham',
+    degree: 'Class XII (MP Board) • Rewa, India',
+    score: '81.4%',
+  },
+  {
+    years: '2018',
+    school: 'Saraswati Higher Secondary School, Deendayal Dham',
+    degree: 'Class X (MP Board) • Rewa, India',
+    score: '91.8%',
+  },
+]
 
 export default function Education() {
-  const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.2 })
   return (
-    <section className="section" id="education" ref={ref}>
-      <div className="section-inner">
-        <div className="section-header">
-          <h2 className="section-title">Education</h2>
-          <div className="section-line" />
+    <section className="section" id="education">
+      <div className="container">
+        <div className="section-header-editorial">
+          <div>
+            <div className="section-eyebrow">
+              <span className="section-eyebrow-dot" />
+              Academic Foundation
+            </div>
+            <h2 className="section-title">Education</h2>
+          </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          <motion.div className="edu-card"
-            initial={{ opacity: 0, scale: 0.95 }} animate={inView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.5 }}>
-            <div className="edu-icon"><GraduationCap size={30} /></div>
-            <div>
-              <h3 className="edu-name">Government Engineering College, Rewa</h3>
-              <div className="edu-details">
-                B.Tech — Electronics & Communication Engineering • CGPA: 7.57 • 2020–2024 • Rewa, India
+
+        <motion.div
+          className="edu-list"
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.4 }}
+        >
+          {educationList.map((item) => (
+            <div key={item.degree} className="edu-row">
+              <div className="edu-meta">{item.years}</div>
+              <div>
+                <h3 className="edu-name">{item.school}</h3>
+                <div className="edu-degree">{item.degree}</div>
               </div>
+              <div className="edu-score">{item.score}</div>
             </div>
-          </motion.div>
-          <motion.div className="edu-card"
-            initial={{ opacity: 0, scale: 0.95 }} animate={inView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.5, delay: 0.1 }}>
-            <div className="edu-icon"><GraduationCap size={30} /></div>
-            <div>
-              <h3 className="edu-name">Saraswati Higher Secondary School, Deendayal Dham</h3>
-              <div className="edu-details">
-                Class XII (MP Board) • 81.4% • 2020 • Rewa, India
-              </div>
-            </div>
-          </motion.div>
-          <motion.div className="edu-card"
-            initial={{ opacity: 0, scale: 0.95 }} animate={inView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.5, delay: 0.2 }}>
-            <div className="edu-icon"><GraduationCap size={30} /></div>
-            <div>
-              <h3 className="edu-name">Saraswati Higher Secondary School, Deendayal Dham</h3>
-              <div className="edu-details">
-                Class X (MP Board) • 91.8% • 2018 • Rewa, India
-              </div>
-            </div>
-          </motion.div>
-        </div>
+          ))}
+        </motion.div>
       </div>
     </section>
   )

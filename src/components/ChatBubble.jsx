@@ -1,84 +1,119 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { MessageSquare, X, Send } from 'lucide-react'
+import { X, CornerDownLeft } from 'lucide-react'
 
-export default function ChatBubble() {
-  const [isOpen, setIsOpen] = useState(false)
+const suggestions = [
+  'What is your tech stack?',
+  'Tell me about KARMADA AI',
+  'How many years of experience?',
+  'Download resume',
+]
+
+export default function ChatBubble({ isOpen, onToggle }) {
   const [messages, setMessages] = useState([
-    { text: "Hi! I'm Nitin's AI Assistant. Ask me anything about his experience, skills, or projects!", sender: 'bot' }
+    {
+      text: "Hi! I'm Nitin's AI Assistant. Ask me anything about his experience, skills, or projects.",
+      sender: 'bot',
+    },
   ])
   const [input, setInput] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const messagesEndRef = useRef(null)
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }
+  // Cmd+I / Ctrl+I shortcut to toggle Editorial AI Copilot
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'i') {
+        e.preventDefault()
+        onToggle((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onToggle])
 
   useEffect(() => {
-    scrollToBottom()
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, isTyping])
 
   const handleSend = async (text = input) => {
-    if (!text.trim()) return
-    
+    if (!text.trim() || isTyping) return
+
     setInput('')
-    setMessages(prev => [...prev, { text, sender: 'user' }])
+    setMessages((prev) => [...prev, { text, sender: 'user' }])
     setIsTyping(true)
-    
+
     try {
-      // Proxy handles /api routing to localhost:3001 in local dev
-      // VITE_API_URL handles routing to Render backend in production
-      const apiUrl = import.meta.env.VITE_API_URL || '';
+      const apiUrl = import.meta.env.VITE_API_URL || ''
       const res = await fetch(`${apiUrl}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text })
+        body: JSON.stringify({ message: text }),
       })
-      
+
       const data = await res.json()
-      setMessages(prev => [...prev, { text: data.reply, sender: 'bot' }])
-    } catch (error) {
-      setMessages(prev => [...prev, { text: "Sorry, I'm having trouble connecting right now. Please try again later.", sender: 'bot' }])
+      setMessages((prev) => [...prev, { text: data.reply, sender: 'bot' }])
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          text: "Sorry, I'm having trouble connecting right now. Please try again later.",
+          sender: 'bot',
+        },
+      ])
     } finally {
       setIsTyping(false)
     }
   }
 
-  const suggestions = [
-    "What is your tech stack?",
-    "Tell me about KARMADA AI",
-    "How many years of experience?",
-    "Download resume"
-  ]
-
   return (
     <>
-      <button className="chat-bubble-btn" onClick={() => setIsOpen(true)} style={{ display: isOpen ? 'none' : 'flex' }}>
-        <MessageSquare size={24} />
-      </button>
+      <AnimatePresence>
+        {!isOpen && (
+          <motion.button
+            type="button"
+            className="chat-bubble-btn"
+            onClick={() => onToggle(true)}
+            aria-label="Open AI Copilot (Cmd+I)"
+            initial={{ opacity: 0, y: 12, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.94 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <span className="chat-bubble-dot" />
+            <span>Ask AI</span>
+            <span className="chat-bubble-kbd">⌘I</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {isOpen && (
-          <motion.div className="chat-panel"
-            initial={{ opacity: 0, y: 20, scale: 0.9 }}
+          <motion.div
+            className="chat-panel"
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            transition={{ duration: 0.2 }}
+            exit={{ opacity: 0, y: 16, scale: 0.96 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             <div className="chat-header">
               <div className="chat-header-left">
-                <div className="avatar">AI</div>
+                <div className="chat-avatar">AI</div>
                 <div>
                   <div className="chat-header-title">Ask about Nitin</div>
-                  <div className="chat-header-sub">Online</div>
+                  <div className="chat-header-sub">● AI Assistant · Online</div>
                 </div>
               </div>
-              <button className="chat-close" onClick={() => setIsOpen(false)}>
-                <X size={20} />
+              <button
+                type="button"
+                className="chat-close"
+                onClick={() => onToggle(false)}
+                aria-label="Close AI Copilot"
+              >
+                <X size={18} />
               </button>
             </div>
-            
+
             <div className="chat-messages">
               {messages.map((msg, i) => (
                 <div key={i} className={`chat-msg ${msg.sender}`}>
@@ -86,8 +121,12 @@ export default function ChatBubble() {
                 </div>
               ))}
               {isTyping && (
-                <div className="chat-msg bot typing">
-                  <span className="typing-dot" /><span className="typing-dot" /><span className="typing-dot" />
+                <div className="chat-msg bot">
+                  <span className="typing-dots">
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                  </span>
                 </div>
               )}
               <div ref={messagesEndRef} />
@@ -95,26 +134,39 @@ export default function ChatBubble() {
 
             {messages.length === 1 && (
               <div className="chat-suggestions">
-                {suggestions.map((s, i) => (
-                  <div key={i} className="chat-suggestion" onClick={() => handleSend(s)}>
+                {suggestions.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="chat-suggestion"
+                    onClick={() => handleSend(s)}
+                  >
                     {s}
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
 
             <div className="chat-input-area">
-              <input 
-                type="text" 
-                className="chat-input" 
-                placeholder="Ask something..." 
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              />
-              <button className="chat-send" onClick={() => handleSend()}>
-                <Send size={16} />
-              </button>
+              <div className="chat-command-bar">
+                <input
+                  type="text"
+                  className="chat-input"
+                  placeholder="Ask Nitin's copilot..."
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                />
+                <button
+                  type="button"
+                  className="chat-send"
+                  onClick={() => handleSend()}
+                  disabled={isTyping}
+                  aria-label="Send message"
+                >
+                  <CornerDownLeft size={12} /> Send
+                </button>
+              </div>
             </div>
           </motion.div>
         )}

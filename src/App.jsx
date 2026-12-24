@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { MotionConfig } from 'framer-motion'
+import Lenis from 'lenis'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
-import About from './components/About'
+import VelocityMarquee from './components/VelocityMarquee'
 import Experience from './components/Experience'
 import Projects from './components/Projects'
 import Skills from './components/Skills'
@@ -11,42 +13,105 @@ import Activity from './components/Activity'
 import Contact from './components/Contact'
 import Footer from './components/Footer'
 import ChatBubble from './components/ChatBubble'
+import CommandPalette from './components/CommandPalette'
 
 export default function App() {
   const [activeSection, setActiveSection] = useState('home')
+  const [cmdOpen, setCmdOpen] = useState(false)
+  const [chatOpen, setChatOpen] = useState(false)
+  const lenisRef = useRef(null)
 
+  // Initialize Lenis inertia scrolling (respecting prefers-reduced-motion)
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
+    if (prefersReducedMotion) return
+
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    })
+    lenisRef.current = lenis
+
+    let rafId
+    const raf = (time) => {
+      lenis.raf(time)
+      rafId = requestAnimationFrame(raf)
+    }
+    rafId = requestAnimationFrame(raf)
+
+    return () => {
+      cancelAnimationFrame(rafId)
+      lenis.destroy()
+      lenisRef.current = null
+    }
+  }, [])
+
+  // Cmd+K / Ctrl+K shortcut for Command Palette
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCmdOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  // Scroll spy for active nav indicator
   useEffect(() => {
     const handleScroll = () => {
-      const sections = ['home','about','experience','projects','skills','education','certifications','activity','contact']
+      const sections = ['home', 'work', 'projects', 'systems', 'writing', 'contact']
       for (const id of sections) {
         const el = document.getElementById(id)
         if (el) {
           const rect = el.getBoundingClientRect()
-          if (rect.top <= 120 && rect.bottom > 120) {
+          if (rect.top <= 140 && rect.bottom > 140) {
             setActiveSection(id)
             break
           }
         }
       }
     }
-    window.addEventListener('scroll', handleScroll)
+    window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
+  const handleNavigate = useCallback((selector) => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(selector, { offset: -68 })
+    } else {
+      document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [])
+
   return (
-    <>
-      <Navbar active={activeSection} />
-      <Hero />
-      <About />
-      <Experience />
-      <Projects />
-      <Skills />
-      <Education />
-      <Certifications />
-      <Activity />
-      <Contact />
+    <MotionConfig reducedMotion="user">
+      <Navbar
+        active={activeSection}
+        onOpenCommandPalette={() => setCmdOpen(true)}
+      />
+      <main>
+        <Hero onOpenChat={() => setChatOpen(true)} />
+        <VelocityMarquee />
+        <Experience />
+        <Projects />
+        <Skills />
+        <Education />
+        <Certifications />
+        <Activity />
+        <Contact />
+      </main>
       <Footer />
-      <ChatBubble />
-    </>
+      <ChatBubble isOpen={chatOpen} onToggle={setChatOpen} />
+      <CommandPalette
+        isOpen={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        onNavigate={handleNavigate}
+      />
+    </MotionConfig>
   )
 }
