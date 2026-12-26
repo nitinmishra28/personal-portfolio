@@ -16,7 +16,60 @@ import {
   Zap,
   Play,
   Pause,
+  ArrowUpRight,
+  Code2,
 } from 'lucide-react'
+import SqlGuardrailDemo from './SqlGuardrailDemo'
+import CostLatencyChart from './CostLatencyChart'
+import CaseStudyDrawer from './CaseStudyDrawer'
+
+const caseStudies = {
+  karmada: {
+    category: 'Enterprise AI Analytics · Case Study',
+    title: 'KARMADA AI',
+    outcomes: [
+      { val: '1,500+', label: 'Enterprise Users' },
+      { val: '-70%', label: 'LLM Token Cost' },
+      { val: '-65%', label: 'Refresh Latency' },
+      { val: '99.9%', label: 'AWS ECS Uptime' },
+    ],
+    problem:
+      'Enterprise tenants needed self-serve natural-language BI analytics across isolated databases, without exposing DML/DDL risks, leaking cross-tenant schemas, or burning LLM token budgets on repetitive scheduled dashboard refreshes.',
+    decisions: [
+      'Dual-Path AI Refresh Engine: validated SQL runs directly on schedule; autonomous LLM agent regeneration triggers only on query failure or schema drift.',
+      'Ontology Drift Detection: hashes live database schemas against business rules to invalidate stale SQL and self-heal automatically.',
+      'SQLGlot AST Guardrail: parses every generated query to block DML/DDL, multi-statements, comments, and system catalogs before reaching tenant EDWs.',
+      'Enterprise Security: Microsoft MSAL (Azure AD) SSO, feature-flag RBAC, and audited admin impersonation with Redis-backed instant token revocation.',
+    ],
+    tradeoffs: [
+      'Prompt-only SQL safety failed edge cases — switched to deterministic SQLGlot AST parsing even though it added ~0.4ms validation overhead.',
+      'Running an LLM for every scheduled KPI refresh caused runaway costs and slow dashboards — solved via hash-validated caching and dual-path execution.',
+      'Balancing session recall vs context bloat — introduced Hindsight memory banks to persist relevant context across sessions cleanly.',
+    ],
+  },
+  digi: {
+    category: 'Multi-Role SaaS Platform · Case Study',
+    title: 'DIGI-ADHYANN',
+    outcomes: [
+      { val: '1,000+', label: 'Daily Active Users' },
+      { val: '500+ / mo', label: 'Razorpay Txns' },
+      { val: '-30%', label: 'Media Load Time' },
+      { val: '-50%', label: 'Deploy Cycle' },
+    ],
+    problem:
+      'Schools needed a unified, low-latency portal spanning Administrators, Teachers, and Students — handling strict role isolation, reliable online fee payments, study media delivery, and contextual Q&A.',
+    decisions: [
+      'Strict multi-role RBAC (Admin, Teacher, Student) with JWT authentication and RESTful Node.js/Express.js APIs backed by pooled MySQL transactions.',
+      'Integrated Razorpay fee gateway processing 500+ monthly transactions with reconciled receipts and administrator analytics dashboards.',
+      'Built a role-specific RAG chatbot so teachers, students, and admins query scoped syllabus and policy context.',
+      'Moved media assets to AWS S3 with optimized delivery (-30% load time) and containerized deployments on AWS ECS with CI/CD.',
+    ],
+    tradeoffs: [
+      'Direct DB-stored/unoptimized assets slowed mobile portals — migrated to AWS S3 delivery to reduce load times by 30%.',
+      'Manual deployments caused release friction — standardized Docker + AWS ECS CI/CD pipelines to cut deployment cycles in half.',
+    ],
+  },
+}
 
 const editorialEase = [0.22, 1, 0.36, 1]
 
@@ -238,6 +291,14 @@ export default function Projects() {
   const [isAutoPlaying, setIsAutoPlaying] = useState(true)
   const [activeRoleIdx, setActiveRoleIdx] = useState(0)
   const [cursorLabel, setCursorLabel] = useState(null)
+  const [selectedStudy, setSelectedStudy] = useState(null)
+  const projectsRef = useRef(null)
+
+  const { scrollYProgress: sectionScroll } = useScroll({
+    target: projectsRef,
+    offset: ['start end', 'end start'],
+  })
+  const watermarkX = useTransform(sectionScroll, [0, 1], ['8%', '-28%'])
 
   const mouseX = useMotionValue(-100)
   const mouseY = useMotionValue(-100)
@@ -267,10 +328,17 @@ export default function Projects() {
 
   return (
     <section
-      className="section"
+      className="section section-obsidian"
       id="projects"
+      ref={projectsRef}
       onMouseMove={handleSectionMouseMove}
     >
+      <div className="obsidian-watermark-wrap" aria-hidden="true">
+        <motion.div className="obsidian-watermark" style={{ x: watermarkX }}>
+          SYSTEMS · KARMADA AI · DIGI-ADHYANN · SCALE · GENAI ·
+        </motion.div>
+      </div>
+      <div className="obsidian-grid-overlay" aria-hidden="true" />
       <AnimatePresence>
         {cursorLabel && (
           <motion.div
@@ -286,7 +354,7 @@ export default function Projects() {
         )}
       </AnimatePresence>
 
-      <div className="container">
+      <div className="container" style={{ position: 'relative', zIndex: 2 }}>
         <div className="section-header-editorial">
           <div>
             <div className="section-eyebrow">
@@ -320,6 +388,7 @@ export default function Projects() {
               onPreviewEnter={() => setCursorLabel('Inspect Node →')}
               onPreviewLeave={() => setCursorLabel(null)}
             >
+              <span className="border-beam" aria-hidden="true" />
               <div className="showcase-info">
                 <div>
                   <div className="showcase-label">
@@ -364,6 +433,13 @@ export default function Projects() {
                   <span className="showcase-metric-pill">
                     <Gauge size={14} /> -65% Refresh Latency
                   </span>
+                  <button
+                    type="button"
+                    className="case-study-btn"
+                    onClick={() => setSelectedStudy(caseStudies.karmada)}
+                  >
+                    Read Case Study <ArrowUpRight size={13} />
+                  </button>
                 </div>
               </div>
 
@@ -531,6 +607,13 @@ export default function Projects() {
                   <span className="showcase-metric-pill">
                     <Gauge size={14} /> -30% Load Time
                   </span>
+                  <button
+                    type="button"
+                    className="case-study-btn"
+                    onClick={() => setSelectedStudy(caseStudies.digi)}
+                  >
+                    Read Case Study <ArrowUpRight size={13} />
+                  </button>
                 </div>
               </div>
 
@@ -603,7 +686,58 @@ export default function Projects() {
             </TiltShowcaseFrame>
           </StickyDeckSlot>
         </div>
+
+        {/* Live Interactive Engineering Proof Lab */}
+        <div className="proof-lab-grid">
+          <SqlGuardrailDemo />
+          <CostLatencyChart />
+        </div>
+
+        {/* Verified External Proof Strip */}
+        <div className="dev-proof-strip">
+          <a
+            href="https://leetcode.com/u/nitinmishra1164/"
+            target="_blank"
+            rel="noreferrer"
+            className="dev-proof-link"
+          >
+            <Code2 size={15} />
+            <span>
+              <strong>170+ LeetCode</strong> Problems Solved
+            </span>
+            <ArrowUpRight size={13} />
+          </a>
+          <a
+            href="https://github.com/nitinmishra28"
+            target="_blank"
+            rel="noreferrer"
+            className="dev-proof-link"
+          >
+            <Zap size={15} />
+            <span>
+              <strong>GitHub</strong> @nitinmishra28
+            </span>
+            <ArrowUpRight size={13} />
+          </a>
+          <a
+            href="https://linkedin.com/in/nitin-mishra-970262222"
+            target="_blank"
+            rel="noreferrer"
+            className="dev-proof-link"
+          >
+            <Users size={15} />
+            <span>
+              <strong>LinkedIn</strong> Engineering Updates
+            </span>
+            <ArrowUpRight size={13} />
+          </a>
+        </div>
       </div>
+
+      <CaseStudyDrawer
+        study={selectedStudy}
+        onClose={() => setSelectedStudy(null)}
+      />
     </section>
   )
 }

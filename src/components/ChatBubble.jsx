@@ -9,6 +9,26 @@ const suggestions = [
   'Download resume',
 ]
 
+function clientFallbackReply(query) {
+  const q = query.toLowerCase()
+  if (q.includes('karmada') || q.includes('sqlglot') || q.includes('dual')) {
+    return 'KARMADA AI serves 1,500+ enterprise users with an AI Canvas (dnd-kit, AG Grid, ECharts), Gemini Ask Why root-cause analysis, SQLGlot AST-validated read-only Text-to-SQL, Hindsight memory, and a dual-path refresh engine (-70% LLM cost, -65% latency).'
+  }
+  if (q.includes('digi') || q.includes('school') || q.includes('razorpay')) {
+    return 'DIGI-ADHYANN serves 1,000+ daily active users with multi-role JWT RBAC (Admin, Teacher, Student), Razorpay payments (500+ txns/month), a role-specific RAG chatbot, and AWS S3 media delivery (-30% load time).'
+  }
+  if (q.includes('stack') || q.includes('skill') || q.includes('tech')) {
+    return 'Core stack: GenAI (RAG, Hindsight, Pinecone, Gemini, SageMaker), Backend (Python, FastAPI, Node.js, Express.js, SQLAlchemy, Pydantic, Redis), Frontend (React.js, ES6+, Tailwind), DBs (MySQL, PostgreSQL, MongoDB, Redis), Cloud (Docker, AWS ECS/EC2/S3, CI/CD, MSAL).'
+  }
+  if (q.includes('experience') || q.includes('year')) {
+    return 'Nitin has 2.5+ years of experience — currently Software Engineer (Full Stack) at BitTwoByte Technology (Nov 2024 – Present), previously at 3D Engineering Automation LLP / DRDO-ADE (Jun 2024 – Sep 2024).'
+  }
+  if (q.includes('resume') || q.includes('contact') || q.includes('email')) {
+    return 'Email: nitinmishra1164@gmail.com | Phone: +91-6261546181. You can download the latest resume PDF directly from the Resume button in the top navbar.'
+  }
+  return 'Nitin Mishra is a Full Stack AI Engineer (2.5+ yrs exp, 170+ LeetCode solved) who shipped KARMADA AI (1,500+ users) and DIGI-ADHYANN (1,000+ DAU). Ask about his projects, tech stack, experience, or contact info.'
+}
+
 export default function ChatBubble({ isOpen, onToggle }) {
   const [messages, setMessages] = useState([
     {
@@ -52,12 +72,15 @@ export default function ChatBubble({ isOpen, onToggle }) {
       })
 
       const data = await res.json()
-      setMessages((prev) => [...prev, { text: data.reply, sender: 'bot' }])
+      setMessages((prev) => [
+        ...prev,
+        { text: data.reply || clientFallbackReply(text), sender: 'bot' },
+      ])
     } catch {
       setMessages((prev) => [
         ...prev,
         {
-          text: "Sorry, I'm having trouble connecting right now. Please try again later.",
+          text: clientFallbackReply(text),
           sender: 'bot',
         },
       ])

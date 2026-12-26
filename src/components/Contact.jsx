@@ -1,7 +1,12 @@
-import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { useState, useRef, useEffect } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Mail, Phone, MapPin, Code2, Copy, Check } from 'lucide-react'
 import MagneticButton from './MagneticButton'
+import SpotlightCard from './SpotlightCard'
+import { ContactThreeBackdrop } from './ThreeBackdrop'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const LinkedinIcon = ({ size }) => (
   <svg
@@ -38,6 +43,30 @@ const GithubIcon = ({ size }) => (
 export default function Contact() {
   const [result, setResult] = useState('')
   const [copied, setCopied] = useState(false)
+  const sectionRef = useRef(null)
+
+  useEffect(() => {
+    const mm = gsap.matchMedia()
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.from('.gsap-contact-col', {
+          y: 24,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.12,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 78%',
+            once: true,
+          },
+        })
+      }, sectionRef)
+      return () => ctx.revert()
+    })
+    return () => mm.revert()
+  }, [])
 
   const handleCopyEmail = async () => {
     try {
@@ -73,8 +102,14 @@ export default function Contact() {
   }
 
   return (
-    <section className="section section-subtle" id="contact">
-      <div className="container">
+    <section
+      className="section section-subtle section-with-canvas"
+      id="contact"
+      ref={sectionRef}
+    >
+      <ContactThreeBackdrop />
+
+      <div className="container section-canvas-content">
         <div className="section-header-editorial">
           <div>
             <div className="section-eyebrow">
@@ -89,14 +124,9 @@ export default function Contact() {
         </div>
 
         <div className="contact-grid">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.4 }}
-          >
+          <div className="gsap-contact-col">
             <div className="contact-card-list">
-              <div className="contact-item">
+              <SpotlightCard className="contact-item">
                 <div className="contact-item-left">
                   <div className="contact-icon-box">
                     <Mail size={18} />
@@ -126,9 +156,9 @@ export default function Contact() {
                     </>
                   )}
                 </button>
-              </div>
+              </SpotlightCard>
 
-              <div className="contact-item">
+              <SpotlightCard className="contact-item">
                 <div className="contact-item-left">
                   <div className="contact-icon-box">
                     <Phone size={18} />
@@ -138,9 +168,9 @@ export default function Contact() {
                     <div className="contact-value mono">+91-6261546181</div>
                   </div>
                 </div>
-              </div>
+              </SpotlightCard>
 
-              <div className="contact-item">
+              <SpotlightCard className="contact-item">
                 <div className="contact-item-left">
                   <div className="contact-icon-box">
                     <MapPin size={18} />
@@ -150,7 +180,7 @@ export default function Contact() {
                     <div className="contact-value">Rewa, Madhya Pradesh, India</div>
                   </div>
                 </div>
-              </div>
+              </SpotlightCard>
             </div>
 
             <div className="social-row">
@@ -179,15 +209,10 @@ export default function Contact() {
                 <Code2 size={16} /> LeetCode
               </a>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.4, delay: 0.06 }}
-          >
-            <form className="contact-form" onSubmit={onSubmit}>
+          <div className="gsap-contact-col">
+            <SpotlightCard as="form" className="contact-form" onSubmit={onSubmit}>
               <div className="form-field">
                 <label className="form-label" htmlFor="contact-name">
                   Name
@@ -235,8 +260,8 @@ export default function Contact() {
                 Send Message
               </MagneticButton>
               {result && <div className="form-status">{result}</div>}
-            </form>
-          </motion.div>
+            </SpotlightCard>
+          </div>
         </div>
       </div>
     </section>

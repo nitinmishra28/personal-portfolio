@@ -29,6 +29,29 @@ Contact: nitinmishra1164@gmail.com, +91-6261546181
 Keep your answers brief, professional, friendly and conversational. Do not output markdown, just plain text.
 `;
 
+function localPortfolioFallback(query) {
+  const q = query.toLowerCase();
+  if (q.includes('karmada') || q.includes('analytics') || q.includes('dual-path') || q.includes('sqlglot')) {
+    return 'KARMADA AI is an enterprise multi-tenant AI analytics platform serving 1,500+ users. Nitin built the drag-and-drop AI Canvas (dnd-kit, AG Grid, ECharts), Ask Why root-cause analysis via Gemini, KPI Wallet with APScheduler, a SQLGlot AST-validated read-only Text-to-SQL agent, Hindsight long-term memory, and a dual-path AI refresh engine that cut LLM token costs by 70% and refresh latency by 65%.';
+  }
+  if (q.includes('digi') || q.includes('school') || q.includes('razorpay')) {
+    return 'DIGI-ADHYANN is a multi-role (Admin, Teacher, Student) school management SaaS supporting 1,000+ daily active users. It includes JWT RBAC, Razorpay online fee payments (500+ transactions/month), admin analytics dashboards, a role-specific RAG chatbot, and AWS S3 media optimization that cut load times by 30%.';
+  }
+  if (q.includes('stack') || q.includes('skill') || q.includes('tech')) {
+    return 'Nitin works across GenAI (RAG, Hindsight memory, Pinecone, Gemini, SageMaker local LLMs), Backend (Python, FastAPI, Node.js, Express.js, SQLAlchemy, Pydantic, Redis), Frontend (React.js, JavaScript ES6+, Tailwind CSS), Databases (MySQL, PostgreSQL, MongoDB, Redis), and Cloud/DevOps (Docker, AWS ECS/EC2/S3, CI/CD, MSAL SSO).';
+  }
+  if (q.includes('experience') || q.includes('year') || q.includes('work') || q.includes('bittwobyte') || q.includes('drdo')) {
+    return 'Nitin has 2.5+ years of experience. Currently he is a Software Engineer (Full Stack) at BitTwoByte Technology Private Limited (Nov 2024 - Present), owning KARMADA AI and DIGI-ADHYANN with 99.9% uptime on AWS ECS. Previously he built Python Pandas/NumPy automation pipelines at 3D Engineering Automation LLP (at DRDO/ADE), cutting manual effort by 70%.';
+  }
+  if (q.includes('education') || q.includes('college') || q.includes('degree') || q.includes('leetcode')) {
+    return 'Nitin holds a B.Tech in Electronics and Communication Engineering from Government Engineering College, Rewa (REC), 2020-2024, with a CGPA of 7.57/10. He has also solved 170+ problems on LeetCode.';
+  }
+  if (q.includes('contact') || q.includes('email') || q.includes('phone') || q.includes('hire') || q.includes('resume')) {
+    return 'You can reach Nitin at nitinmishra1164@gmail.com or +91-6261546181, and download his resume directly from the Resume button in the navbar or hero section.';
+  }
+  return 'Nitin Mishra is a Full Stack AI Engineer with 2.5+ years of experience shipping multi-tenant SaaS platforms (KARMADA AI for 1,500+ enterprise users and DIGI-ADHYANN for 1,000+ DAU) with FastAPI, React.js, Node.js, MySQL, Redis, RAG, and AWS ECS. Ask me about his projects, tech stack, experience, or contact details.';
+}
+
 let cachedGeminiModel = null;
 
 async function callGeminiModel(model, apiKey, userMessage) {
@@ -75,7 +98,6 @@ async function discoverSmallGeminiModel(apiKey) {
       (m.name?.includes('gemini') || m.name?.includes('gemma'))
   );
 
-  // Prefer smallest/lightest models first to preserve free-tier quota
   const preferred =
     candidates.find((m) => m.name.includes('flash-lite')) ||
     candidates.find((m) => m.name.includes('8b') || m.name.includes('lite')) ||
@@ -108,7 +130,6 @@ async function queryGemini(userMessage) {
     }
   }
 
-  // Fallback: discover the smallest active model available on this API key
   const discovered = await discoverSmallGeminiModel(apiKey);
   if (discovered && !smallModels.includes(discovered)) {
     const reply = await callGeminiModel(discovered, apiKey, userMessage);
@@ -149,26 +170,21 @@ app.post('/api/chat', async (req, res) => {
   try {
     if (process.env.GEMINI_API_KEY?.trim()) {
       const reply = await queryGemini(userMessage);
-      if (reply) return res.json({ reply });
+      if (reply) return res.json({ reply, source: 'gemini' });
     }
 
     if (process.env.HF_ACCESS_TOKEN?.trim()) {
       const reply = await queryHuggingFace(userMessage);
-      if (reply) return res.json({ reply });
+      if (reply) return res.json({ reply, source: 'huggingface' });
     }
-
-    return res.status(500).json({
-      reply: 'No AI API key configured. Add GEMINI_API_KEY to server/.env and restart the backend.',
-    });
   } catch (error) {
-    console.error(error);
-    let errorMessage = "Sorry, I'm having trouble connecting right now.";
-    if (error.message && error.message.includes('permissions')) {
-      errorMessage =
-        "My HuggingFace AI token doesn't have the required 'Inference' permissions.";
-    }
-    return res.status(500).json({ reply: errorMessage });
+    console.warn('[AI] Upstream provider failed, serving local resume fallback:', error.message);
   }
+
+  return res.json({
+    reply: localPortfolioFallback(userMessage),
+    source: 'knowledge-base',
+  });
 });
 
 app.listen(PORT, () => console.log(`AI Backend running on http://localhost:${PORT}`));

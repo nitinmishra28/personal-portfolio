@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, Suspense, lazy } from 'react'
 import {
   motion,
   AnimatePresence,
@@ -10,6 +10,10 @@ import {
 } from 'framer-motion'
 import { ArrowRight, Download, ArrowUpRight, Code2 } from 'lucide-react'
 import MagneticButton from './MagneticButton'
+import { HeroThreeBackdrop } from './ThreeBackdrop'
+import ScrambleText from './ScrambleText'
+
+const NeuralCore3D = lazy(() => import('./NeuralCore3D'))
 
 const editorialEase = [0.22, 1, 0.36, 1]
 
@@ -167,6 +171,7 @@ export default function Hero({ onOpenChat }) {
       onMouseLeave={handleHeroMouseLeave}
     >
       <div className="hero-blueprint-base" aria-hidden="true" />
+      <HeroThreeBackdrop />
       <motion.div
         className="hero-blueprint-active"
         aria-hidden="true"
@@ -182,13 +187,13 @@ export default function Hero({ onOpenChat }) {
         <div className="hero-grid">
           <motion.div style={{ y: leftY }}>
             <motion.div
-              className="status-pill"
+              className="status-pill shimmer-badge"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: editorialEase }}
             >
               <span className="status-dot" />
-              Available for Full Stack &amp; AI Engineering Roles
+              <ScrambleText text="Available for Full Stack & AI Engineering Roles" />
             </motion.div>
 
             <h1 className="hero-headline">
@@ -282,7 +287,8 @@ export default function Hero({ onOpenChat }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.14, ease: editorialEase }}
           >
-            <div className="blueprint-card">
+            <div className="blueprint-card border-beam-card">
+              <span className="border-beam" aria-hidden="true" />
               {/* Editorial Identity Header */}
               <div className="bp-header">
                 <div className="bp-identity">
@@ -336,9 +342,22 @@ export default function Hero({ onOpenChat }) {
               {/* Interactive 3-Mode Production Architecture Switcher */}
               <div className="bp-body">
                 <div className="bp-tabs-header">
-                  <span className="bp-section-kicker">Production Architecture</span>
+                  <span className="bp-section-kicker">
+                    <ScrambleText text="Production Architecture" />
+                  </span>
                   <span className="bp-section-kicker" style={{ color: 'var(--accent)' }}>
-                    Interactive Blueprint
+                    Live 3D Blueprint
+                  </span>
+                </div>
+
+                {/* Live Interactive Three.js 3D Geodesic Core */}
+                <div className="bp-webgl-stage">
+                  <Suspense fallback={<div style={{ height: '148px' }} />}>
+                    <NeuralCore3D activeMode={activeModeIdx} height={148} />
+                  </Suspense>
+                  <span className="bp-webgl-badge">
+                    <span className="bp-webgl-dot" />
+                    WEBGL · 60FPS · {activeMode.tabLabel}
                   </span>
                 </div>
 

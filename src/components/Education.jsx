@@ -1,4 +1,8 @@
-import { motion } from 'framer-motion'
+import { useRef, useEffect } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const educationList = [
   {
@@ -22,8 +26,33 @@ const educationList = [
 ]
 
 export default function Education() {
+  const sectionRef = useRef(null)
+
+  useEffect(() => {
+    const mm = gsap.matchMedia()
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.from('.gsap-edu-row', {
+          y: 18,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.09,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 80%',
+            once: true,
+          },
+        })
+      }, sectionRef)
+      return () => ctx.revert()
+    })
+    return () => mm.revert()
+  }, [])
+
   return (
-    <section className="section" id="education">
+    <section className="section" id="education" ref={sectionRef}>
       <div className="container">
         <div className="section-header-editorial">
           <div>
@@ -35,15 +64,9 @@ export default function Education() {
           </div>
         </div>
 
-        <motion.div
-          className="edu-list"
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.4 }}
-        >
+        <div className="edu-list">
           {educationList.map((item) => (
-            <div key={item.degree} className="edu-row">
+            <div key={item.degree} className="edu-row gsap-edu-row">
               <div className="edu-meta">{item.years}</div>
               <div>
                 <h3 className="edu-name">{item.school}</h3>
@@ -52,7 +75,7 @@ export default function Education() {
               <div className="edu-score">{item.score}</div>
             </div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   )

@@ -1,5 +1,10 @@
-import { motion } from 'framer-motion'
+import { useRef, useEffect } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ThumbsUp } from 'lucide-react'
+import SpotlightCard from './SpotlightCard'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const posts = [
   {
@@ -37,8 +42,33 @@ const posts = [
 ]
 
 export default function Activity() {
+  const sectionRef = useRef(null)
+
+  useEffect(() => {
+    const mm = gsap.matchMedia()
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.from('.gsap-post-card', {
+          y: 22,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.08,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 78%',
+            once: true,
+          },
+        })
+      }, sectionRef)
+      return () => ctx.revert()
+    })
+    return () => mm.revert()
+  }, [])
+
   return (
-    <section className="section" id="writing">
+    <section className="section" id="writing" ref={sectionRef}>
       <div className="container">
         <div className="section-header-editorial">
           <div>
@@ -55,14 +85,7 @@ export default function Activity() {
 
         <div className="posts-grid">
           {posts.map((post, idx) => (
-            <motion.article
-              key={idx}
-              className="post-card"
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.35, delay: idx * 0.05 }}
-            >
+            <SpotlightCard key={idx} as="article" className="post-card gsap-post-card">
               <div>
                 <div className="post-top" style={{ marginBottom: '0.85rem' }}>
                   <div className="post-author-row">
@@ -97,7 +120,7 @@ export default function Activity() {
                   <ThumbsUp size={13} /> {post.likes}
                 </span>
               </div>
-            </motion.article>
+            </SpotlightCard>
           ))}
         </div>
       </div>

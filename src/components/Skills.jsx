@@ -1,6 +1,12 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Layers, Cpu, Database } from 'lucide-react'
+import SpotlightCard from './SpotlightCard'
+import { SystemsThreeBackdrop } from './ThreeBackdrop'
+
+gsap.registerPlugin(ScrollTrigger)
 
 const editorialEase = [0.22, 1, 0.36, 1]
 
@@ -73,7 +79,7 @@ const connections = {
     targets: ['FastAPI', 'Node.js', 'Express.js', 'RESTful APIs', 'JWT Auth', 'MSAL', 'AWS S3'],
     trace: 'React.js + Tailwind CSS → MSAL / JWT Auth → FastAPI & Node.js → AWS ECS',
   },
-  'FastAPI': {
+  FastAPI: {
     targets: ['React.js', 'SQLAlchemy', 'Pydantic', 'RAG Pipelines', 'Redis', 'AWS ECS', 'Docker'],
     trace: 'React.js → FastAPI + Pydantic + SQLAlchemy → Redis & RAG Pipelines → AWS ECS',
   },
@@ -93,11 +99,11 @@ const connections = {
     targets: ['RAG Pipelines', 'Prompt Engineering', 'FastAPI', 'Redis'],
     trace: 'Prompt Engineering → Gemini RCA ("Ask Why") & Dual-Path SQL Refresh (-70% cost)',
   },
-  'Redis': {
+  Redis: {
     targets: ['FastAPI', 'JWT Auth', 'Node.js', 'AWS ECS'],
     trace: 'FastAPI / JWT Auth → Redis sub-5ms cache & instant token revocation (-40% p95)',
   },
-  'MySQL': {
+  MySQL: {
     targets: ['SQLAlchemy', 'FastAPI', 'Node.js', 'Express.js', 'AWS ECS'],
     trace: 'SQLAlchemy / Node.js → Pooled MySQL + indexing → KARMADA AI & DIGI-ADHYANN',
   },
@@ -140,6 +146,30 @@ function FlowConnectorSVG({ highlighted }) {
 
 export default function Skills() {
   const [selectedNode, setSelectedNode] = useState(null)
+  const sectionRef = useRef(null)
+
+  useEffect(() => {
+    const mm = gsap.matchMedia()
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.from('.gsap-arch-tier', {
+          y: 24,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.1,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 76%',
+            once: true,
+          },
+        })
+      }, sectionRef)
+      return () => ctx.revert()
+    })
+    return () => mm.revert()
+  }, [])
 
   const activeInfo = selectedNode
     ? connections[selectedNode] || {
@@ -153,11 +183,14 @@ export default function Skills() {
 
   return (
     <section
-      className="section section-subtle"
+      className="section section-subtle section-with-canvas"
       id="systems"
+      ref={sectionRef}
       onMouseLeave={() => setSelectedNode(null)}
     >
-      <div className="container">
+      <SystemsThreeBackdrop />
+
+      <div className="container section-canvas-content">
         <div className="section-header-editorial">
           <div>
             <div className="section-eyebrow">
@@ -184,13 +217,7 @@ export default function Skills() {
           </p>
         </div>
 
-        <motion.div
-          className="arch-flow"
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.45, ease: editorialEase }}
-        >
+        <div className="arch-flow">
           {tiers.map((tier, idx) => {
             const Icon = tier.icon
             const hasActiveOrConnected =
@@ -200,8 +227,10 @@ export default function Skills() {
               )
             return (
               <div key={tier.id} style={{ display: 'contents' }}>
-                <div
-                  className={`arch-tier${hasActiveOrConnected ? ' tier-highlighted' : ''}`}
+                <SpotlightCard
+                  className={`arch-tier gsap-arch-tier${
+                    hasActiveOrConnected ? ' tier-highlighted' : ''
+                  }`}
                 >
                   <div className="arch-tier-header">
                     <div>
@@ -235,7 +264,7 @@ export default function Skills() {
                       )
                     })}
                   </div>
-                </div>
+                </SpotlightCard>
 
                 {idx < tiers.length - 1 && (
                   <FlowConnectorSVG highlighted={Boolean(selectedNode)} />
@@ -243,7 +272,7 @@ export default function Skills() {
               </div>
             )
           })}
-        </motion.div>
+        </div>
 
         <div className="arch-trace-bar">
           <span>
