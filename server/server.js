@@ -49,7 +49,7 @@ async function callGeminiModel(model, apiKey, userMessage) {
         },
       ],
       generationConfig: {
-        maxOutputTokens: 350,
+        maxOutputTokens: 220,
         temperature: 0.5,
       },
     }),
@@ -63,7 +63,7 @@ async function callGeminiModel(model, apiKey, userMessage) {
   throw new Error(data?.error?.message || `Gemini ${cleanModel} failed (${res.status})`);
 }
 
-async function discoverGeminiModel(apiKey) {
+async function discoverSmallGeminiModel(apiKey) {
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
   );
@@ -72,10 +72,17 @@ async function discoverGeminiModel(apiKey) {
     (m) =>
       Array.isArray(m.supportedGenerationMethods) &&
       m.supportedGenerationMethods.includes('generateContent') &&
-      m.name?.includes('gemini')
+      (m.name?.includes('gemini') || m.name?.includes('gemma'))
   );
+
+  // Prefer smallest/lightest models first to preserve free-tier quota
   const preferred =
-    candidates.find((m) => m.name.includes('flash')) || candidates[0];
+    candidates.find((m) => m.name.includes('flash-lite')) ||
+    candidates.find((m) => m.name.includes('8b') || m.name.includes('lite')) ||
+    candidates.find((m) => m.name.includes('gemma') && m.name.includes('it')) ||
+    candidates.find((m) => m.name.includes('flash')) ||
+    candidates[0];
+
   return preferred ? preferred.name.replace(/^models\//, '') : null;
 }
 
@@ -83,26 +90,30 @@ async function queryGemini(userMessage) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
 
-  const initialModels = cachedGeminiModel
+  const smallModels = cachedGeminiModel
     ? [cachedGeminiModel]
-    : ['gemini-3.8-flash', 'gemini-2.5-flash'];
+    : ['gemini-2.5-flash-lite', 'gemini-3.8-flash-lite'];
   let lastError = null;
 
-  for (const model of initialModels) {
+  for (const model of smallModels) {
     try {
       const reply = await callGeminiModel(model, apiKey, userMessage);
-      cachedGeminiModel = model;
+      if (cachedGeminiModel !== model) {
+        cachedGeminiModel = model;
+        console.log(`[AI] Active lightweight model: ${model}`);
+      }
       return reply;
     } catch (err) {
       lastError = err;
     }
   }
 
-  // Fallback: discover an active generateContent model from the API key
-  const discovered = await discoverGeminiModel(apiKey);
-  if (discovered && !initialModels.includes(discovered)) {
+  // Fallback: discover the smallest active model available on this API key
+  const discovered = await discoverSmallGeminiModel(apiKey);
+  if (discovered && !smallModels.includes(discovered)) {
     const reply = await callGeminiModel(discovered, apiKey, userMessage);
     cachedGeminiModel = discovered;
+    console.log(`[AI] Discovered lightweight model: ${discovered}`);
     return reply;
   }
 
